@@ -31,17 +31,24 @@ underlying landing near K.
   legitimate model of the *shape* of the smile (not a claim that Black-Scholes describes reality).
 - Quotes with zero bid, zero open interest, or a relative bid-ask spread above 15% are treated as
   carrying no reliable information and are dropped before any fitting.
-- The reconstruction grid is extended 10% beyond the outermost surviving strike on each side,
-  leaning on the fitted spline's own (crude) extrapolation, to reduce — not eliminate — the
+- The reconstruction grid is extended 30% beyond the outermost surviving strike on each side. As
+  of Phase 2, that extension uses a controlled linear extrapolation of the vol smile (matching
+  value and slope at the last knot — see `add_wings`), not the raw spline's own cubic
+  continuation, which diverges well before 30%. This reduces, but does not eliminate, the
   tail-truncation bias described below.
+- Before differentiating, the reconstructed price curve is projected onto the nearest monotonic,
+  convex curve (`enforce_convexity`). This guarantees non-negativity by construction but means the
+  density is only as good as that repair — a badly-fit smile gets a valid-looking but still wrong
+  density, not a warning.
 
 ## Known limitations
 
-- **Tail mass is not fully measured.** Real markets only quote a finite range of strikes, and
-  quotes get less reliable (very wide relative spreads) as they move deep out-of-the-money. Mass
-  beyond the last reliable strike is filled in only by the spline's own extrapolation and the 10%
-  grid padding — it is closer to an assumption than a measurement. Phase 2's wing extrapolation
-  addresses this properly; Phase 1 does not.
+- **Tail mass is still not fully measured.** Real markets only quote a finite range of strikes,
+  and quotes get less reliable (very wide relative spreads) as they move deep out-of-the-money.
+  Phase 2's linear wing extrapolation (`add_wings`) is a deliberate, stable assumption about the
+  tail shape beyond the last reliable strike — not a measurement of it. A different extrapolation
+  choice (e.g., a curve that keeps rising on the downside instead of a straight line) would give a
+  different left-tail probability without changing anything the market actually quoted.
 - **Results depend on quote quality.** The pipeline discarded 35-45% of quotes as unreliable on
   both test underlyings (see numbers below), which is expected, but a chain with fewer liquid
   strikes than SPY/QQQ (see the AAPL discussion below) can leave too few OTM points to recover a
@@ -81,6 +88,62 @@ put-call parity, untouched by any smoothing; the density's mean passed through i
 inversion, spline fitting, price reconstruction, and double differentiation. Agreement to within
 0.05-0.35% across two independent computational paths is not something a broken pipeline
 produces by accident.
+
+## Phase 2 and 3
+
+**Arbitrage constraints** (`src/density/arbitrage.py`): `enforce_convexity` projects a reconstructed
+price curve onto the nearest curve satisfying monotonicity and convexity (both are no-arbitrage
+conditions — see the theory questions), via constrained least squares. Verified on a deliberately
+under-smoothed spline (`s=0`, pure interpolation) that produced 58 strictly negative density
+points (min −0.068): after repair, all points are non-negative (min ≈ −3e-14, floating-point
+noise) with a max single-strike price adjustment of $0.28.
+
+**Wing extrapolation** (`add_wings` in `src/vol/smile.py`): extends the fitted smile linearly
+beyond the traded strike range, matching value and first derivative at each boundary knot. A raw
+`UnivariateSpline` continues its boundary cubic polynomial when evaluated out-of-range, which
+diverges fast — in testing, padding the grid past ~20% beyond the traded range with the raw spline
+produced a spurious spike and negative density; `add_wings` stays stable at 50%+ padding.
+
+**Sensitivity analysis** (`notebooks/sensitivity_analysis.py`): sweeps `SMOOTHING_FACTOR` and grid
+resolution independently, holding everything else fixed, and reports log-return skewness and
+P(K < 0.9×forward). Skewness moved measurably across the smoothing sweep before plateauing once
+the fit was smooth enough; the grid-resolution sweep converged to a stable value by ~200-400
+points and barely changed after — consistent with the theory (smoothing strength changes the
+fitted curve's actual curvature, grid resolution just samples an already-fixed curve more finely).
+
+**Synthetic tests** (`tests/test_synthetic.py`): generates exact Black-76 prices (no bid/ask, no
+noise) from a known vol(K) function, runs them through the real pipeline (`add_implied_vols`,
+`fit_smile`, `reconstruct_prices`, `breeden_litzenberger`), and checks recovery.
+  - Flat vol recovers the exact lognormal implied by that vol and T (max pointwise error < 5e-4),
+    and never exercises the smile-fitting logic since there's nothing to smooth.
+  - A downward-sloping vol curve (the standard equity skew shape) is checked against an
+    independent reference: Breeden-Litzenberger applied directly to the same vol(K) function on
+    the same grid, bypassing market discretization and spline-fitting entirely. The two agree to
+    within 1% of peak density.
+  - **A real subtlety found while writing this test**: raw price-level skewness is a *misleading*
+    metric here — a lognormal is already right-skewed in raw price levels purely from the
+    exponential transform (skew ≈ +0.30 for a plausible flat-vol case), even with zero smile. The
+    "equity skew implies negative skewness" result only holds in **log-return** space
+    (`log_return_skewness` in `src/density/moments.py`), where a flat vol correctly gives skew ≈ 0
+    and the downward-sloping case gives skew ≈ −0.29.
+
+**Moments and tail queries** (`src/density/moments.py`): `mean`, `variance`, `skewness`,
+`kurtosis`, `log_return_skewness`, and `tail_probability` computed directly from the density array
+via numerical integration.
+
+**Term structure** (`notebooks/term_structure.py`): recovered SPY densities across five expiries
+(30-108 days out). `std/sqrt(T)` stayed in a fairly narrow band (~101-120) across expiries rather
+than diverging, roughly consistent with the random-walk scaling a diffusion predicts, and
+log-return skewness stayed persistently negative (−1.3 to −3.3) across the whole window without
+a clear flattening trend — though 30-90 days isn't enough horizon to make a strong claim about
+whether skew is a genuinely persistent risk premium or would eventually flatten.
+
+**Event study** (`notebooks/event_study.py`): pulled AAPL's actual next scheduled earnings date
+(2026-10-29) from `yfinance`, then compared ATM implied vol between an expiry that doesn't span it
+(2026-10-16, T=0.12, ATM vol 24.5%) and one that does (2026-11-20, T=0.22, ATM vol 26.7%). Backing
+out the variance the second expiry would need if it accrued at the same steady daily rate as the
+first, the actual excess variance attributable to the single earnings date came out positive
+(≈0.0024) — a real, if modest, event-risk premium visible in this specific chain on this date.
 
 ## Figure
 
