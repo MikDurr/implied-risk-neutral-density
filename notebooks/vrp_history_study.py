@@ -70,11 +70,24 @@ def summarize(vrp_series: pd.DataFrame, horizon_trading_days: int = HORIZON_TRAD
 
 
 def plot_vrp_history(vrp_series: pd.DataFrame, save_path: str) -> None:
-    fig, ax = plt.subplots(figsize=(11, 5))
-    ax.plot(vrp_series.index, vrp_series["vrp"], linewidth=0.6, color="tab:blue")
-    ax.axhline(0, color="grey", linestyle=":")
-    ax.set_ylabel("Variance risk premium (implied - realized)")
-    ax.set_title("SPY variance risk premium, 1990-present (VIX-based)")
+    """Two panels: implied vs. realized vol as explicit, separately-labeled lines, then their
+    gap (the VRP) below -- so which line is which is never ambiguous."""
+    implied_vol = np.sqrt(vrp_series["implied_var"]) * 100
+    realized_vol = np.sqrt(vrp_series["realized_var"]) * 100
+
+    fig, (ax_vol, ax_vrp) = plt.subplots(2, 1, figsize=(11, 7), sharex=True, height_ratios=[2, 1])
+
+    ax_vol.plot(vrp_series.index, implied_vol, linewidth=0.7, color="tab:orange", label="Implied vol (VIX)")
+    ax_vol.plot(vrp_series.index, realized_vol, linewidth=0.5, color="tab:blue", alpha=0.7, label="Realized vol (next 21 days)")
+    ax_vol.set_ylabel("Annualized vol (%)")
+    ax_vol.set_title("SPY implied vs. realized volatility, 1990-present")
+    ax_vol.legend(loc="upper left")
+
+    ax_vrp.plot(vrp_series.index, vrp_series["vrp"], linewidth=0.6, color="tab:green")
+    ax_vrp.axhline(0, color="grey", linestyle=":")
+    ax_vrp.set_ylabel("VRP\n(implied² - realized²)")
+    ax_vrp.set_xlabel("Implied above the zero line = premium; realized spikes above implied during crises")
+
     fig.tight_layout()
     fig.savefig(save_path, dpi=150)
     plt.close(fig)

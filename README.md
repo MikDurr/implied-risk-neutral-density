@@ -201,9 +201,10 @@ both sides, rather than the textbook fatter-left-tail crash-risk skew — a remi
 "textbook" shape is a typical pattern for equity indices, not a guarantee for any single date and
 expiry.
 
-![SPY variance risk premium, 1990-present](vrp_history.png)
+![SPY implied vs. realized volatility and the resulting variance risk premium, 1990-present](vrp_history.png)
 
-The VIX-based variance risk premium time series from the Phase 4 multi-date study. Mostly a small
-positive band (options priced in slightly more variance than materialized), with sharp negative
-spikes exactly at 2008 and 2020 — realized volatility only overshoots what was priced in during
-genuine, largely unforeseeable crises.
+Top panel: implied volatility (VIX, orange) against realized volatility over the following 21
+trading days (blue) — implied sits above realized almost all the time. Bottom panel: their
+resulting variance gap (VRP). Realized only spikes above implied during genuine, largely
+unforeseeable crises (2008, 2020) — otherwise the market persistently prices in a bit more
+variance than materializes.
