@@ -148,11 +148,26 @@ first, the actual excess variance attributable to the single earnings date came 
 ## Phase 4 (stretch)
 
 **Variance risk premium** (`notebooks/variance_risk_premium.py`): compared the risk-neutral
-annualized variance from the recovered SPY density against realized variance from 20 years of
-overlapping horizon-length historical log returns. Risk-neutral variance came out higher (implied
-vol 18.2% vs. realized 16.1%, VRP ≈ +0.0072) — matching the standard stylized fact that
-options markets systematically price more variance than subsequently materializes, compensating
-the sellers of that variance for bearing the risk.
+annualized variance from the recovered SPY density (today's single snapshot) against realized
+variance from historical log returns. Robustness-checked before trusting the sign: VRP stayed
+positive across historical windows from 5 to 30 years (+0.0072 to +0.0162), and risk-neutral
+variance itself was stable across a 500x range of smoothing strength (0.0319-0.0335) — so the
+result isn't an artifact of either constant. **This single-date comparison is not, on its own,
+evidence of a persistent effect** — it only shows today's implied vol happens to sit above one
+historical average.
+
+**Proper multi-date VRP study** (`notebooks/vrp_history_study.py`): `yfinance` only exposes the
+*current* option chain, so the pipeline itself can't be rerun on past dates. Used VIX as a
+model-free implied-vol series instead (available daily since 1990 — the standard substitute in
+the academic VRP literature, e.g. Carr & Wu 2009) and compared it against realized SPY variance
+over the following ~21 trading days, for every trading day 1993-2026 (8,434 overlapping
+observations). Results: mean VRP +0.0099, positive on 84% of days; on a non-overlapping subsample
+(n=402, avoiding the autocorrelation inflation overlapping daily windows would cause in a naive
+significance test), mean VRP +0.0093 with t-stat 3.40 against zero. Positive in every decade from
+the 1990s through the 2020s (80-87% of days each decade). The time series itself (see figure
+below) shows the textbook pattern: a small, persistent positive premium most of the time,
+punctured by sharp negative spikes exactly during real crises (2008, 2020) — realized volatility
+only exceeds what was priced in when something actually goes wrong.
 
 **Second route — direct price-space smoothing** (`src/density/direct_spline.py`,
 `notebooks/second_route_comparison.py`): converted every OTM quote to a synthetic call price via
@@ -175,7 +190,7 @@ own wing extrapolation), so nothing enforces consistency between neighboring exp
 edges. A proper fix would jointly fit the whole surface with an explicit calendar constraint
 (e.g., a parametric surface like SVI); this project detects the violation but does not repair it.
 
-## Figure
+## Figures
 
 ![SPY risk-neutral density vs. matched-moment lognormal](SPY_2026-11-20_density.png)
 
@@ -185,3 +200,10 @@ pinned to match. This run shows a taller, narrower peak than the lognormal with 
 both sides, rather than the textbook fatter-left-tail crash-risk skew — a reminder that the
 "textbook" shape is a typical pattern for equity indices, not a guarantee for any single date and
 expiry.
+
+![SPY variance risk premium, 1990-present](vrp_history.png)
+
+The VIX-based variance risk premium time series from the Phase 4 multi-date study. Mostly a small
+positive band (options priced in slightly more variance than materialized), with sharp negative
+spikes exactly at 2008 and 2020 — realized volatility only overshoots what was priced in during
+genuine, largely unforeseeable crises.

@@ -3,3 +3,5 @@ __pycache__/
 *.pyc
 data_cache/
 *.png
+!SPY_2026-11-20_density.png
+!vrp_history.png
