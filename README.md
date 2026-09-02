@@ -145,6 +145,36 @@ out the variance the second expiry would need if it accrued at the same steady d
 first, the actual excess variance attributable to the single earnings date came out positive
 (≈0.0024) — a real, if modest, event-risk premium visible in this specific chain on this date.
 
+## Phase 4 (stretch)
+
+**Variance risk premium** (`notebooks/variance_risk_premium.py`): compared the risk-neutral
+annualized variance from the recovered SPY density against realized variance from 20 years of
+overlapping horizon-length historical log returns. Risk-neutral variance came out higher (implied
+vol 18.2% vs. realized 16.1%, VRP ≈ +0.0072) — matching the standard stylized fact that
+options markets systematically price more variance than subsequently materializes, compensating
+the sellers of that variance for bearing the risk.
+
+**Second route — direct price-space smoothing** (`src/density/direct_spline.py`,
+`notebooks/second_route_comparison.py`): converted every OTM quote to a synthetic call price via
+parity and fit a smoothing spline directly on price, skipping volatility space entirely, then
+compared to this project's primary (vol-space) method. They disagree badly: light smoothing in
+price space produces a spurious spike over 10x the correct peak height; any heavier smoothing
+collapses the spline to just 2 knots (effectively one cubic segment across the whole strike range)
+because the fit is dominated by the huge dollar-scale of deep-ITM prices swamping the much smaller
+OTM price differences that actually carry the distribution's shape. Neither extreme gives a usable
+density. This is exactly Stage 1.5's argument (price space has poor, non-uniform dynamic range)
+confirmed empirically rather than just asserted.
+
+**Full surface + calendar arbitrage** (`src/vol/surface.py`,
+`notebooks/surface_calendar_check.py`): built a SPY vol surface across six expiries (18-135 days
+out) on a common moneyness grid, and checked that total variance w(K,T) = vol² × T is
+non-decreasing in T at each moneyness (a calendar spread must have non-negative cost). Found one
+real violation: at 15% out-of-the-money, total variance dips slightly from the 2026-11-20 expiry
+to the 2026-12-18 expiry. Root cause: each expiry's smile is fit **independently** (including its
+own wing extrapolation), so nothing enforces consistency between neighboring expiries at their far
+edges. A proper fix would jointly fit the whole surface with an explicit calendar constraint
+(e.g., a parametric surface like SVI); this project detects the violation but does not repair it.
+
 ## Figure
 
 ![SPY risk-neutral density vs. matched-moment lognormal](SPY_2026-11-20_density.png)

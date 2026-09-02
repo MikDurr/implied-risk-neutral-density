@@ -29,6 +29,15 @@ def kurtosis(q: np.ndarray, grid: np.ndarray) -> float:
     return float(np.trapezoid(q * (grid - mu) ** 4, grid) / sigma ** 4)
 
 
+def log_return_variance(q: np.ndarray, grid: np.ndarray, forward: float) -> float:
+    """Variance of log(K/forward) under q -- the risk-neutral variance of the log-return."""
+    x = np.log(grid / forward)
+    weight = q * grid
+    total = np.trapezoid(weight, x)
+    mu = np.trapezoid(x * weight, x) / total
+    return float(np.trapezoid((x - mu) ** 2 * weight, x) / total)
+
+
 def log_return_skewness(q: np.ndarray, grid: np.ndarray, forward: float) -> float:
     """Skewness of log(K/forward) under q, via change of variables q(K)dK -> q(K)*K dx.
 
