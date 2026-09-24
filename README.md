@@ -164,7 +164,7 @@ over the following ~21 trading days, for every trading day 1993-2026 (8,434 over
 observations). Results: mean VRP +0.0099, positive on 84% of days; on a non-overlapping subsample
 (n=402, avoiding the autocorrelation inflation overlapping daily windows would cause in a naive
 significance test), mean VRP +0.0093 with t-stat 3.40 against zero. Positive in every decade from
-the 1990s through the 2020s (80-87% of days each decade). The time series itself (see figure
+1993-99 through the 2020s (80-87% of days in each decade). The time series itself (see figure
 below) shows the textbook pattern: a small, persistent positive premium most of the time,
 punctured by sharp negative spikes exactly during real crises (2008, 2020) — realized volatility
 only exceeds what was priced in when something actually goes wrong.
@@ -201,7 +201,7 @@ both sides, rather than the textbook fatter-left-tail crash-risk skew — a remi
 "textbook" shape is a typical pattern for equity indices, not a guarantee for any single date and
 expiry.
 
-![SPY implied vs. realized volatility and the resulting variance risk premium, 1990-present](vrp_history.png)
+![SPY implied vs. realized volatility and the resulting variance risk premium, 1993-present](vrp_history.png)
 
 Top panel: implied volatility (VIX, orange) against realized volatility over the following 21
 trading days (blue) — implied sits above realized almost all the time. Bottom panel: their

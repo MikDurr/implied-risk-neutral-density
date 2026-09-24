@@ -80,7 +80,7 @@ def plot_vrp_history(vrp_series: pd.DataFrame, save_path: str) -> None:
     ax_vol.plot(vrp_series.index, implied_vol, linewidth=0.7, color="tab:orange", label="Implied vol (VIX)")
     ax_vol.plot(vrp_series.index, realized_vol, linewidth=0.5, color="tab:blue", alpha=0.7, label="Realized vol (next 21 days)")
     ax_vol.set_ylabel("Annualized vol (%)")
-    ax_vol.set_title("SPY implied vs. realized volatility, 1990-present")
+    ax_vol.set_title("SPY implied vs. realized volatility, 1993-present")
     ax_vol.legend(loc="upper left")
 
     ax_vrp.plot(vrp_series.index, vrp_series["vrp"], linewidth=0.6, color="tab:green")
