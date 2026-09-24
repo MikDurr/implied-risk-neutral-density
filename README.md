@@ -8,6 +8,23 @@ expiry date. It does this by converting option prices into implied volatilities,
 smooth curve through them, converting back to prices on a fine strike grid, and differentiating
 that price curve twice with respect to strike.
 
+## Running it
+
+    python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+    python notebooks/run_pipeline.py                        # SPY, monthly expiry ~60 days out
+    python notebooks/run_pipeline.py --ticker QQQ --ticker NVDA
+    python notebooks/run_pipeline.py --expiry 2026-11-20 --as-of 2026-09-02   # reload a past day
+
+The first run each day fetches live quotes; later runs that day reuse that day's cached snapshot,
+so results don't shift mid-session. Every day's snapshot is kept in `data_cache/` and can be
+reloaded with `--as-of`. Expiries are chosen relative to today (the other scripts in `notebooks/`
+do the same), so nothing needs editing as dates pass.
+
+**The option-chain numbers in this README come from the 2026-09-02 snapshot** and are reproducible
+with `--as-of 2026-09-02`. A fresh run on a later date will give different numbers, because the
+market moved. The exception is the VIX-based VRP study, which always uses full history up to the
+most recent date and so extends a little on every run.
+
 ## The equation
 
     q(K) = e^{rT} · ∂²C/∂K²

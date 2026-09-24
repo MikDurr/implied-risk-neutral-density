@@ -6,7 +6,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from src.data.fetch import fetch_option_chain, time_to_expiry
+from src.data.fetch import expiries_between, fetch_option_chain, time_to_expiry
 from src.data.clean import clean_chain
 from src.density.moments import log_return_skewness, variance
 from src.density.rnd import breeden_litzenberger, reconstruct_prices, strike_grid
@@ -40,4 +40,4 @@ def term_structure(ticker: str, expiries) -> None:
 
 
 if __name__ == "__main__":
-    term_structure("SPY", ["2026-10-16", "2026-10-30", "2026-11-20", "2026-11-30", "2026-12-18"])
+    term_structure("SPY", expiries_between("SPY", 14, 200, monthly_only=True))

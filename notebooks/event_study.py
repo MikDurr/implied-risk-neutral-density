@@ -1,12 +1,13 @@
 """Compare ATM implied vol across expiries that do/don't span a known scheduled event (earnings)."""
 import sys
+from datetime import date
 from pathlib import Path
 
 import yfinance as yf
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from src.data.fetch import fetch_option_chain, time_to_expiry
+from src.data.fetch import expiries_between, fetch_option_chain, time_to_expiry
 from src.data.clean import clean_chain
 from src.vol.forward import forward_and_discount
 from src.vol.implied import add_implied_vols
@@ -22,6 +23,16 @@ def atm_vol(ticker: str, expiry: str) -> tuple[float, float]:
     with_iv = add_implied_vols(clean, forward, discount_factor, t)
     spline = fit_smile(with_iv)
     return float(spline(forward)), t
+
+
+def expiries_around(ticker: str, event_date: date) -> tuple[str, str]:
+    """Last monthly expiry before the event and first one after it."""
+    monthlies = [date.fromisoformat(e) for e in expiries_between(ticker, 7, 365, monthly_only=True)]
+    before = [e for e in monthlies if e < event_date]
+    after = [e for e in monthlies if e > event_date]
+    if not before or not after:
+        raise ValueError(f"no monthly {ticker} expiries on both sides of {event_date}")
+    return before[-1].isoformat(), after[0].isoformat()
 
 
 def event_study(ticker: str, pre_event_expiry: str, post_event_expiry: str) -> None:
@@ -47,4 +58,10 @@ def event_study(ticker: str, pre_event_expiry: str, post_event_expiry: str) -> N
 
 
 if __name__ == "__main__":
-    event_study("AAPL", "2026-10-16", "2026-11-20")
+    ticker = "AAPL"
+    earnings = yf.Ticker(ticker).calendar.get("Earnings Date", [])
+    upcoming = [d for d in earnings if d > date.today()]
+    if not upcoming:
+        raise SystemExit(f"{ticker} has no upcoming earnings date listed")
+    pre, post = expiries_around(ticker, upcoming[0])
+    event_study(ticker, pre, post)

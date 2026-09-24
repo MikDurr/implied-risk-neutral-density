@@ -10,7 +10,7 @@ import yfinance as yf
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from src.data.fetch import fetch_option_chain, time_to_expiry
+from src.data.fetch import default_expiry, fetch_option_chain, time_to_expiry
 from src.data.clean import clean_chain
 from src.density.arbitrage import enforce_convexity
 from src.density.moments import log_return_variance
@@ -47,7 +47,8 @@ def realized_annualized_variance(ticker: str, horizon_years: float, history_year
 
 
 if __name__ == "__main__":
-    ticker, expiry = "SPY", "2026-11-20"
+    ticker = "SPY"
+    expiry = default_expiry(ticker)
     rn_var, t = risk_neutral_annualized_variance(ticker, expiry)
     real_var = realized_annualized_variance(ticker, t)
 

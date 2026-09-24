@@ -10,7 +10,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from src.data.fetch import fetch_option_chain, time_to_expiry
+from src.data.fetch import default_expiry, fetch_option_chain, time_to_expiry
 from src.data.clean import clean_chain
 from src.density.arbitrage import enforce_convexity
 from src.density.direct_spline import fit_price_spline, synthetic_call_curve
@@ -60,4 +60,4 @@ def compare(ticker: str, expiry: str, grid_points: int = 400) -> None:
 
 
 if __name__ == "__main__":
-    compare("SPY", "2026-11-20")
+    compare("SPY", default_expiry("SPY"))

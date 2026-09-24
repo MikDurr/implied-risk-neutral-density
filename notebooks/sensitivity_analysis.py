@@ -7,7 +7,7 @@ from scipy.interpolate import UnivariateSpline
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from src.data.fetch import fetch_option_chain, time_to_expiry
+from src.data.fetch import default_expiry, fetch_option_chain, time_to_expiry
 from src.data.clean import clean_chain
 from src.density.moments import log_return_skewness, tail_probability
 from src.density.rnd import breeden_litzenberger, reconstruct_prices, strike_grid
@@ -68,5 +68,6 @@ def sweep_grid_spacing(ticker: str, expiry: str, grid_point_counts) -> None:
 
 
 if __name__ == "__main__":
-    sweep_smoothing("SPY", "2026-11-20", [0.0001, 0.0005, 0.001, 0.005, 0.01, 0.05])
-    sweep_grid_spacing("SPY", "2026-11-20", [50, 100, 200, 400, 800, 1600])
+    expiry = default_expiry("SPY")
+    sweep_smoothing("SPY", expiry, [0.0001, 0.0005, 0.001, 0.005, 0.01, 0.05])
+    sweep_grid_spacing("SPY", expiry, [50, 100, 200, 400, 800, 1600])
