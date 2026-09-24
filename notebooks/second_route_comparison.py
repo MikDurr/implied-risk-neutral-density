@@ -4,14 +4,13 @@ argued price-space smoothing is poorly behaved (huge dynamic range, a kink near 
 is the empirical check of that argument.
 """
 import sys
-from datetime import date
 from pathlib import Path
 
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from src.data.fetch import fetch_option_chain
+from src.data.fetch import fetch_option_chain, time_to_expiry
 from src.data.clean import clean_chain
 from src.density.arbitrage import enforce_convexity
 from src.density.direct_spline import fit_price_spline, synthetic_call_curve
@@ -27,7 +26,7 @@ def compare(ticker: str, expiry: str, grid_points: int = 400) -> None:
     raw = fetch_option_chain(ticker, expiry)
     clean = clean_chain(raw)
     forward, discount_factor = forward_and_discount(clean)
-    t = (date.fromisoformat(expiry) - date.today()).days / 365.0
+    t = time_to_expiry(raw)
     with_iv = add_implied_vols(clean, forward, discount_factor, t)
     k_min, k_max = with_iv["strike"].min(), with_iv["strike"].max()
     grid = strike_grid(k_min * 0.9, k_max * 1.1, grid_points)

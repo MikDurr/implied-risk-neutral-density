@@ -4,13 +4,12 @@ or a calendar spread (long the longer expiry, short the shorter, same strike) ha
 """
 from __future__ import annotations
 
-from datetime import date
 
 import numpy as np
 import pandas as pd
 
 from src.data.clean import clean_chain
-from src.data.fetch import fetch_option_chain
+from src.data.fetch import fetch_option_chain, time_to_expiry
 from src.vol.forward import forward_and_discount
 from src.vol.implied import add_implied_vols
 from src.vol.smile import add_wings, fit_smile
@@ -23,7 +22,7 @@ def build_surface(ticker: str, expiries: list[str], moneyness_grid: np.ndarray) 
         raw = fetch_option_chain(ticker, expiry)
         clean = clean_chain(raw)
         forward, discount_factor = forward_and_discount(clean)
-        t = (date.fromisoformat(expiry) - date.today()).days / 365.0
+        t = time_to_expiry(raw)
         with_iv = add_implied_vols(clean, forward, discount_factor, t)
         k_min, k_max = with_iv["strike"].min(), with_iv["strike"].max()
         smile = add_wings(fit_smile(with_iv), k_min, k_max)

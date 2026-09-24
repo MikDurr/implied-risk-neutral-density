@@ -7,14 +7,13 @@ Usage:
 """
 import argparse
 import sys
-from datetime import date
 from pathlib import Path
 
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from src.data.fetch import fetch_option_chain
+from src.data.fetch import fetch_option_chain, time_to_expiry
 from src.data.clean import clean_chain
 from src.vol.forward import forward_and_discount
 from src.vol.implied import add_implied_vols
@@ -32,7 +31,7 @@ def run(ticker: str, expiry: str, grid_points: int = 400) -> None:
     print(f"{ticker} {expiry}: {len(raw)} raw quotes -> {len(clean)} after cleaning")
 
     forward, discount_factor = forward_and_discount(clean)
-    t = (date.fromisoformat(expiry) - date.today()).days / 365.0
+    t = time_to_expiry(raw)
     print(f"forward={forward:.2f} discount_factor={discount_factor:.5f} T={t:.4f}")
 
     with_iv = add_implied_vols(clean, forward, discount_factor, t)

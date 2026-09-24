@@ -3,7 +3,6 @@ is the variance risk premium: the market systematically prices more variance tha
 compensating whoever is short volatility for bearing that risk.
 """
 import sys
-from datetime import date
 from pathlib import Path
 
 import numpy as np
@@ -11,7 +10,7 @@ import yfinance as yf
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from src.data.fetch import fetch_option_chain
+from src.data.fetch import fetch_option_chain, time_to_expiry
 from src.data.clean import clean_chain
 from src.density.arbitrage import enforce_convexity
 from src.density.moments import log_return_variance
@@ -26,7 +25,7 @@ def risk_neutral_annualized_variance(ticker: str, expiry: str) -> tuple[float, f
     raw = fetch_option_chain(ticker, expiry)
     clean = clean_chain(raw)
     forward, discount_factor = forward_and_discount(clean)
-    t = (date.fromisoformat(expiry) - date.today()).days / 365.0
+    t = time_to_expiry(raw)
     with_iv = add_implied_vols(clean, forward, discount_factor, t)
     spline = fit_smile(with_iv)
     k_min, k_max = with_iv["strike"].min(), with_iv["strike"].max()

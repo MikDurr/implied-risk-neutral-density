@@ -1,13 +1,12 @@
 """Recover densities at several expiries for one underlying and check how width/skew scale with T."""
 import sys
-from datetime import date
 from pathlib import Path
 
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from src.data.fetch import fetch_option_chain
+from src.data.fetch import fetch_option_chain, time_to_expiry
 from src.data.clean import clean_chain
 from src.density.moments import log_return_skewness, variance
 from src.density.rnd import breeden_litzenberger, reconstruct_prices, strike_grid
@@ -20,7 +19,7 @@ def density_for_expiry(ticker: str, expiry: str, grid_points: int = 400):
     raw = fetch_option_chain(ticker, expiry)
     clean = clean_chain(raw)
     forward, discount_factor = forward_and_discount(clean)
-    t = (date.fromisoformat(expiry) - date.today()).days / 365.0
+    t = time_to_expiry(raw)
     with_iv = add_implied_vols(clean, forward, discount_factor, t)
     spline = fit_smile(with_iv)
     k_min, k_max = with_iv["strike"].min(), with_iv["strike"].max()
